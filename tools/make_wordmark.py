@@ -25,4 +25,4 @@ def to_transparent(src, dst, target_height):
     print(dst, out.size)
 
 
-to_transparent("public/logowithtextdark.jpeg", "public/wordmark.png", 96)
+to_transparent("assets/logowithtextdark.jpeg", "assets/wordmark.png", 96)

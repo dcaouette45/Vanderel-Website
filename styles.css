@@ -117,7 +117,7 @@ ul, ol { list-style: none; }
   gap: 1.5rem;
 }
 
-/* public/wordmark.png is generated from logowithtextdark.jpeg by
+/* assets/wordmark.png is generated from logowithtextdark.jpeg by
    tools/make_wordmark.py (black field removed, cropped to the artwork). */
 .wordmark { display: block; text-decoration: none; }
 .wordmark img { width: 148px; height: auto; }
