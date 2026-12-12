@@ -1,6 +1,6 @@
 /* Vanderel — page interactions
    1. Nav background after scrolling
-   2. Hero "film": strands from two sides converge into one (canvas)
+   2. Hero: the mark draws itself, with echoes of its two branches folding into it (canvas)
    3. How we work: the logo draws itself as you scroll, one branch per step
    4. The thread leaving the logo's tip lands on Invoice Pigeon
 */
@@ -30,31 +30,34 @@
 
   const BONE = "236, 232, 225";
   const EMBER = "227, 161, 90";
-  const STRANDS = 64;
-  const SAMPLES = 90;
+  /* The Vanderel mark (same geometry as the SVG in index.html).
+     Both branches are scaled around the tip, so every echo shares it. */
+  const BRANCHES = [
+    [0, 0, 197, 0, 250, 91, 212, 159, 158, 69, 119, 69, 311, 395, 271, 461],
+    [344, 0, 541, 0, 331, 360, 291, 293, 423, 69, 383, 69, 271, 258, 232, 192],
+  ];
+  const TIP = [271, 461];
+  const ECHOES = 9;          // nested copies of the mark folding inward
+  const ECHO_MAX = 4.2;      // largest echo, as a multiple of the mark
+  const CYCLE = 14000;       // ms for one echo to travel from edge to mark
+  const INTRO = 2200;        // ms for the mark to draw itself on load
+
+  const perimeter = (pts) => {
+    let len = 0;
+    for (let i = 0; i < pts.length; i += 2) {
+      const j = (i + 2) % pts.length;
+      len += Math.hypot(pts[j] - pts[i], pts[j + 1] - pts[i + 1]);
+    }
+    return len;
+  };
+  const PERIMS = BRANCHES.map(perimeter);
 
   let W = 0, H = 0;
-  let strands = [];
   let playing = !reduceMotion.matches;
   let heroVisible = true;
   let rafId = 0;
   let startTime = performance.now();
   let pausedAt = 0;
-
-  function seed() {
-    strands = [];
-    for (let i = 0; i < STRANDS; i++) {
-      strands.push({
-        left: i % 2 === 0,
-        u: Math.random(),                      // position across its stream
-        phase: Math.random() * Math.PI * 2,
-        speed: 0.035 + Math.random() * 0.05,
-        pulse: Math.random(),
-        width: 0.5 + Math.random() * 0.9,
-        alpha: 0.05 + Math.random() * 0.09,
-      });
-    }
-  }
 
   function sizeCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -65,88 +68,110 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  function mergePoint() {
+  /* Where the mark sits: its tip (mx, my) and the px per logo unit */
+  function layout() {
     const narrow = W < 720;
-    return { mx: W * (narrow ? 0.5 : 0.7), my: H * (narrow ? 0.42 : 0.56) };
+    const markH = narrow
+      ? Math.min(H * 0.26, W * 0.5 * (461 / 541))
+      : Math.min(H * 0.4, W * 0.3 * (461 / 541));
+    return {
+      mx: W * (narrow ? 0.5 : 0.7),
+      my: H * (narrow ? 0.44 : 0.64),
+      unit: markH / 461,
+      narrow,
+    };
   }
 
-  /* Point on a cubic bezier */
-  function bez(p0, p1, p2, p3, t) {
-    const m = 1 - t;
-    return m * m * m * p0 + 3 * m * m * t * p1 + 3 * m * t * t * p2 + t * t * t * p3;
-  }
-
-  /* One strand: top edge → merge point → straight down off the bottom */
-  function strandPath(s, time) {
-    const { mx, my } = mergePoint();
-    const drift = Math.sin(time * 0.00018 + s.phase) * W * 0.02;
-    const x0 = s.left
-      ? -W * 0.1 + s.u * (mx + W * 0.05)
-      : mx - W * 0.05 + s.u * (W * 1.1 - mx + W * 0.05);
-    const y0 = -20 - (1 - Math.abs(s.u - 0.5)) * H * 0.1;
-    const spread = (s.u - 0.5) * 10;           // strands stay a few px apart in the trunk
-    const ex = mx + spread * 0.6;
-
-    const pts = new Float32Array(SAMPLES * 2);
-    const upper = Math.floor(SAMPLES * 0.72);
-    for (let i = 0; i < upper; i++) {
-      const t = i / (upper - 1);
-      pts[i * 2] = bez(x0 + drift, x0 + drift * 0.5, ex + (s.left ? -1 : 1) * W * 0.06, ex, t);
-      pts[i * 2 + 1] = bez(y0, my * 0.45, my * 0.8, my, t);
+  /* Trace one branch, scaled by k around the shared tip */
+  function branchPath(pts, mx, my, k) {
+    ctx.beginPath();
+    for (let i = 0; i < pts.length; i += 2) {
+      const x = mx + (pts[i] - TIP[0]) * k;
+      const y = my + (pts[i + 1] - TIP[1]) * k;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
     }
-    for (let i = upper; i < SAMPLES; i++) {
-      const t = (i - upper + 1) / (SAMPLES - upper);
-      pts[i * 2] = ex + spread * t * 0.4;
-      pts[i * 2 + 1] = my + t * (H - my + 30);
-    }
-    return { pts, upper };
+    ctx.closePath();
   }
-  function drawFrame(time) {
+
+  function drawFrame(rawTime) {
+    // Reduced motion: skip the intro and show the finished composition
+    const time = reduceMotion.matches ? INTRO * 2 + rawTime : rawTime;
     ctx.clearRect(0, 0, W, H);
-    const { mx, my } = mergePoint();
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
+    const { mx, my, unit, narrow } = layout();
+    ctx.lineJoin = "miter";
 
-    for (const s of strands) {
-      const { pts, upper } = strandPath(s, time);
-
-      // faint full strand
-      ctx.beginPath();
-      ctx.moveTo(pts[0], pts[1]);
-      for (let i = 1; i < SAMPLES; i++) ctx.lineTo(pts[i * 2], pts[i * 2 + 1]);
-      ctx.strokeStyle = `rgba(${BONE}, ${s.alpha})`;
-      ctx.lineWidth = s.width;
-      ctx.stroke();
-
-      // a short bright pulse travelling toward the merge, turning ember after it
-      const head = ((s.pulse + time * 0.001 * s.speed) % 1) * (SAMPLES - 1);
-      const tail = 9;
-      for (let k = 0; k < tail; k++) {
-        const i = Math.floor(head) - k;
-        if (i < 1) break;
-        ctx.beginPath();
-        ctx.moveTo(pts[(i - 1) * 2], pts[(i - 1) * 2 + 1]);
-        ctx.lineTo(pts[i * 2], pts[i * 2 + 1]);
-        ctx.strokeStyle = `rgba(${i >= upper ? EMBER : BONE}, ${(1 - k / tail) * 0.55})`;
-        ctx.lineWidth = s.width + 0.6;
-        ctx.stroke();
+    // Echoes: outlines of each branch, larger copies of the mark that fold
+    // inward toward it. The two branches run half a step apart, so their
+    // edges interleave the way the strokes of the logo do.
+    const gate = span(time, INTRO * 0.55, INTRO * 1.5);
+    if (gate > 0) {
+      ctx.lineWidth = 1;
+      for (let b = 0; b < BRANCHES.length; b++) {
+        for (let i = 0; i < ECHOES; i++) {
+          const f = 1 - ((time / CYCLE + (i + b * 0.5) / ECHOES) % 1); // 1 = outermost
+          const k = unit * Math.pow(ECHO_MAX, f);
+          const alpha = 0.16 * gate * clamp((1 - f) / 0.3) * clamp(f / 0.18);
+          if (alpha <= 0.002) continue;
+          branchPath(BRANCHES[b], mx, my, k);
+          ctx.strokeStyle = `rgba(${BONE}, ${alpha})`;
+          ctx.stroke();
+        }
       }
     }
 
-    // soft glow where everything meets
-    const g = ctx.createRadialGradient(mx, my, 0, mx, my, Math.max(W, H) * 0.22);
-    g.addColorStop(0, `rgba(${EMBER}, 0.16)`);
+    // Warm glow gathered at the tip
+    const meet = span(time, INTRO * 0.7, INTRO * 1.2);
+    const r = 461 * unit * 0.7;
+    const g = ctx.createRadialGradient(mx, my, 0, mx, my, r);
+    g.addColorStop(0, `rgba(${EMBER}, ${0.22 * meet})`);
     g.addColorStop(1, `rgba(${EMBER}, 0)`);
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(mx - r, my - r, r * 2, r * 2);
 
-    // the single trunk below the merge
-    ctx.beginPath();
-    ctx.moveTo(mx, my);
-    ctx.lineTo(mx, H);
-    ctx.strokeStyle = `rgba(${EMBER}, 0.5)`;
+    // The mark itself: left branch draws, then right, then both fill in
+    const draws = [span(time, 0, INTRO * 0.5), span(time, INTRO * 0.25, INTRO * 0.75)];
+    const fill = span(time, INTRO * 0.6, INTRO);
     ctx.lineWidth = 1.5;
-    ctx.stroke();
+    for (let b = 0; b < BRANCHES.length; b++) {
+      const len = PERIMS[b] * unit;
+      if (fill > 0) {
+        branchPath(BRANCHES[b], mx, my, unit);
+        ctx.fillStyle = `rgba(${BONE}, ${0.94 * fill})`;
+        ctx.fill();
+      }
+      if (draws[b] > 0 && fill < 1) {
+        branchPath(BRANCHES[b], mx, my, unit);
+        ctx.setLineDash([len, len]);
+        ctx.lineDashOffset = len * (1 - draws[b]);
+        ctx.strokeStyle = `rgba(${BONE}, 0.9)`;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    // Ember node where the two branches meet, and one line moving forward
+    if (meet > 0) {
+      const s = 7 * meet;
+      ctx.fillStyle = `rgba(${EMBER}, ${meet})`;
+      ctx.beginPath();
+      ctx.moveTo(mx, my + 8 - s);
+      ctx.lineTo(mx + s, my + 8);
+      ctx.lineTo(mx, my + 8 + s);
+      ctx.lineTo(mx - s, my + 8);
+      ctx.closePath();
+      ctx.fill();
+
+      if (!narrow) {
+        const trunk = span(time, INTRO * 0.9, INTRO * 1.6);
+        ctx.beginPath();
+        ctx.moveTo(mx, my + 18);
+        ctx.lineTo(mx, my + 18 + (H - my) * trunk);
+        ctx.strokeStyle = `rgba(${EMBER}, 0.5)`;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
   }
 
   function loop(now) {
@@ -359,7 +384,6 @@
   // Web fonts change layout; re-measure once they arrive
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(onResize);
 
-  seed();
   sizeCanvas();
   setMode();
   updateNav();

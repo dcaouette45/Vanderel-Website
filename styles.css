@@ -144,7 +144,7 @@ ul, ol { list-style: none; }
 }
 
 /* ==========================================================================
-   Hero — a live "film" of strands converging (canvas)
+   Hero — the mark, with echoes of its edges folding into it (canvas)
    ========================================================================== */
 .hero {
   position: relative;
@@ -436,7 +436,8 @@ ul, ol { list-style: none; }
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: clamp(460px, 62vh, 620px);
+  min-height: clamp(360px, 46vh, 480px);
+  gap: 2.5rem;
   padding: clamp(1.5rem, 3vw, 2.5rem);
   background: var(--graphite);
   border: 1px solid var(--rule);
@@ -504,51 +505,6 @@ ul, ol { list-style: none; }
   transform: rotate(45deg);
 }
 
-/* Illustrative reminder timeline inside the feature tile */
-.demo {
-  align-self: flex-end;
-  width: min(100%, 400px);
-  margin-block: 2rem;
-  padding: 1.25rem;
-  background: rgba(10, 11, 13, 0.75);
-  border: 1px solid var(--rule);
-  border-radius: 2px;
-  font-size: var(--t-sm);
-}
-.demo__invoice {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--rule);
-  font-variant-numeric: tabular-nums;
-}
-.demo__invoice strong { font-weight: 600; }
-.demo__invoice span { color: var(--ash); }
-.demo__list { margin-top: 1rem; display: grid; gap: 0.85rem; }
-.demo__list li {
-  position: relative;
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  padding-left: 1.25rem;
-  color: #C9C5BE;
-}
-.demo__list li::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0.5em;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  border: 1px solid var(--ash);
-}
-.demo__list li.is-sent::before { background: var(--bone); border-color: var(--bone); }
-.demo__list li.is-paid { color: var(--bone); }
-.demo__list li.is-paid::before { background: var(--ember); border-color: var(--ember); }
-.demo__list time { color: var(--ash); font-variant-numeric: tabular-nums; white-space: nowrap; }
-
 /* Secondary tile: an open invitation, since there is one product today */
 .tile--open {
   background: transparent;
@@ -583,7 +539,6 @@ ul, ol { list-style: none; }
 }
 @media (max-width: 560px) {
   .tile__foot { flex-direction: column; align-items: flex-start; }
-  .demo { align-self: stretch; }
 }
 
 /* ==========================================================================
