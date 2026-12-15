@@ -6,7 +6,22 @@
   <title>Vanderel — Focused software for growing businesses</title>
   <meta name="description" content="Vanderel is a Rhode Island software studio building focused, simple tools for businesses, including Invoice Pigeon for accounts receivable automation." />
   <meta name="theme-color" content="#0A0B0D" />
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <!-- Favicons: white V on black. Regenerate with  python tools/make_favicon.py -->
+  <link rel="icon" href="/favicon.ico" sizes="48x48" />
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192.png" />
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": "Vanderel",
+      "legalName": "Vanderel LLC",
+      "url": "https://vanderelhq.com/",
+      "logo": "https://vanderelhq.com/assets/logo-512.png",
+      "email": "contact@vanderelhq.com"
+    }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet" />
@@ -25,7 +40,7 @@
           <li><a class="nav__secondary" href="#approach">How we work</a></li>
           <li><a class="nav__secondary" href="#products">Products</a></li>
           <li><a class="nav__secondary" href="#about">About</a></li>
-          <li><a class="nav__cta" href="mailto:dante.v.caouette@vanderel.com">Get in touch</a></li>
+          <li><a class="nav__cta" href="mailto:contact@vanderelhq.com">Get in touch</a></li>
         </ul>
       </nav>
     </div>
@@ -53,48 +68,75 @@
       </button>
     </section>
 
-    <!-- THE BRANCH ======================================================= -->
-    <section class="branch" id="approach" aria-labelledby="approach-title">
-      <div class="branch__stage">
-        <div class="wrap branch__grid">
-          <div class="branch__copy">
-            <h2 class="branch__intro" id="approach-title">How we work</h2>
-            <div class="steps" id="steps">
-              <article class="step is-active">
-                <h3 class="step__title">You bring the problem.</h3>
-                <p class="step__body">
-                  Before any code, we learn what the problem is and how it affects businesses.
-                </p>
-              </article>
-              <article class="step">
-                <h3 class="step__title">Then we bring the software.</h3>
-                <p class="step__body">
-                  We build one focused tool that your business can rely on. 
-                </p>
-              </article>
-              <article class="step">
-                <h3 class="step__title">The two combine.</h3>
-                <p class="step__body">
-                  Creating a solution to your problem.
-                </p>
-              </article>
-              <article class="step">
-                <h3 class="step__title">Then, we work with you.</h3>
-                <p class="step__body">
-                  We take customer feedback seriously, and will rapidly 
-                  modify software if needed.
-                </p>
-              </article>
-            </div>
-            <ol class="meter" id="meter" aria-hidden="true">
-              <li class="is-active">01</li>
-              <li>02</li>
-              <li>03</li>
-              <li>04</li>
-            </ol>
-          </div>
+    <!-- HOW WE WORK ======================================================
+         The logo as an annotated drawing: each step is called out against
+         the part of the mark it stands for. Everything is visible at once;
+         tapping (or hovering) a step or a part of the mark highlights the pair. -->
+    <section class="how" id="approach" aria-labelledby="approach-title">
+      <!-- Leader lines and the stem are drawn here by main.js -->
+      <svg class="how__leaders" id="leaders" aria-hidden="true"></svg>
 
-          <div class="branch__art" id="art">
+      <div class="wrap">
+        <h2 class="section-title how__title" id="approach-title">How we work</h2>
+
+        <div class="how__figure" id="how-figure">
+          <article class="step" data-part="1">
+            <div class="step__head">
+              <button class="step__num" type="button" aria-pressed="false" aria-label="Show step 1 on the logo">01</button>
+              <svg class="glyph" viewBox="-20 -20 581 640" aria-hidden="true">
+                <polygon class="glyph__l is-on" points="0,0 197,0 250,91 212,159 158,69 119,69 311,395 271,461" />
+                <polygon class="glyph__r" points="344,0 541,0 331,360 291,293 423,69 383,69 271,258 232,192" />
+              </svg>
+            </div>
+            <h3 class="step__title">You bring the problem.</h3>
+            <p class="step__body">
+              Before product development, we learn what the problem is and how it affects businesses.
+            </p>
+          </article>
+          <article class="step" data-part="2">
+            <div class="step__head">
+              <button class="step__num" type="button" aria-pressed="false" aria-label="Show step 2 on the logo">02</button>
+              <svg class="glyph" viewBox="-20 -20 581 640" aria-hidden="true">
+                <polygon class="glyph__l" points="0,0 197,0 250,91 212,159 158,69 119,69 311,395 271,461" />
+                <polygon class="glyph__r is-on" points="344,0 541,0 331,360 291,293 423,69 383,69 271,258 232,192" />
+              </svg>
+            </div>
+            <h3 class="step__title">Then we bring the software.</h3>
+            <p class="step__body">
+              We build one focused tool that your business can rely on. 
+            </p>
+          </article>
+          <article class="step" data-part="3">
+            <div class="step__head">
+              <button class="step__num" type="button" aria-pressed="false" aria-label="Show step 3 on the logo">03</button>
+              <svg class="glyph" viewBox="-20 -20 581 640" aria-hidden="true">
+                <polygon class="glyph__l is-on" points="0,0 197,0 250,91 212,159 158,69 119,69 311,395 271,461" />
+                <polygon class="glyph__r is-on" points="344,0 541,0 331,360 291,293 423,69 383,69 271,258 232,192" />
+                <rect class="glyph__tip" x="236" y="418" width="70" height="70" transform="rotate(45 271 453)" />
+              </svg>
+            </div>
+            <h3 class="step__title">The two combine.</h3>
+            <p class="step__body">
+              Creating a solution to your problem.
+            </p>
+          </article>
+          <article class="step" data-part="4">
+            <div class="step__head">
+              <button class="step__num" type="button" aria-pressed="false" aria-label="Show step 4 on the logo">04</button>
+              <svg class="glyph" viewBox="-20 -20 581 640" aria-hidden="true">
+                <polygon class="glyph__l is-on" points="0,0 197,0 250,91 212,159 158,69 119,69 311,395 271,461" />
+                <polygon class="glyph__r is-on" points="344,0 541,0 331,360 291,293 423,69 383,69 271,258 232,192" />
+                <line class="glyph__stem" x1="271" y1="461" x2="271" y2="620" />
+              </svg>
+            </div>
+            <h3 class="step__title">Then, we work with you.</h3>
+            <p class="step__body">
+              We take customer feedback seriously, and will rapidly 
+              modify software if needed.
+            </p>
+          </article>
+
+          <div class="how__art">
             <!-- Vanderel mark, traced from assets/logodark.jpeg.
                  Left branch = your business, right branch = our software;
                  they merge at the tip (271, 461). -->
@@ -105,16 +147,21 @@
                   <stop offset="1" stop-color="#E3A15A" stop-opacity="0" />
                 </radialGradient>
               </defs>
-              <polygon class="mark__guide" points="0,0 197,0 250,91 212,159 158,69 119,69 311,395 271,461" />
-              <polygon class="mark__guide" points="344,0 541,0 331,360 291,293 423,69 383,69 271,258 232,192" />
-              <circle class="mark__halo" id="halo-dot" cx="271" cy="452" r="95" />
-              <polygon class="mark__fill" id="fill-left" points="0,0 197,0 250,91 212,159 158,69 119,69 311,395 271,461" />
-              <polygon class="mark__fill" id="fill-right" points="344,0 541,0 331,360 291,293 423,69 383,69 271,258 232,192" />
-              <polygon class="mark__line" id="line-left" points="0,0 197,0 250,91 212,159 158,69 119,69 311,395 271,461" />
-              <polygon class="mark__line" id="line-right" points="344,0 541,0 331,360 291,293 423,69 383,69 271,258 232,192" />
-              <rect class="mark__node" id="node" x="264" y="446" width="14" height="14" transform="rotate(45 271 453)" />
+              <circle class="mark__halo" data-light="3" cx="271" cy="452" r="95" />
+              <g class="mark__branch" data-light="1">
+                <polygon class="mark__fill" points="0,0 197,0 250,91 212,159 158,69 119,69 311,395 271,461" />
+                <polygon class="mark__line" pathLength="1" points="0,0 197,0 250,91 212,159 158,69 119,69 311,395 271,461" />
+              </g>
+              <g class="mark__branch" data-light="2">
+                <polygon class="mark__fill" points="344,0 541,0 331,360 291,293 423,69 383,69 271,258 232,192" />
+                <polygon class="mark__line" pathLength="1" points="344,0 541,0 331,360 291,293 423,69 383,69 271,258 232,192" />
+              </g>
+              <rect class="mark__node" data-light="3" x="264" y="446" width="14" height="14" transform="rotate(45 271 453)" />
             </svg>
-            <div class="stem" id="stem" aria-hidden="true"></div>
+            <!-- Step 4's line out of the tip, for stacked layouts where the
+                 full-height stem from main.js isn't drawn -->
+            <span class="how__stem" data-light="4" aria-hidden="true"></span>
+            <p class="how__hint">Tap a step to see where it sits in the logo.</p>
           </div>
         </div>
       </div>
@@ -140,26 +187,10 @@
                 receivable reminders automatically, helps resolve AP disputes and PO questions,
                 and shares W-9s securely, all connected to QuickBooks Online.
               </p>
-              <ul class="tile__features">
-                <li>Automatic AR reminders</li>
-                <li>Dispute and PO resolution</li>
-                <li>Secure W-9 sharing</li>
-                <li>QuickBooks Online</li>
-              </ul>
             </div>
 
             <div class="tile__foot">
               <span class="tile__go">Visit Invoice Pigeon <span class="btn__arrow" aria-hidden="true">&#8599;</span></span>
-            </div>
-          </a>
-
-          <a class="tile tile--open" href="mailto:dante.v.caouette@vanderel.com?subject=A%20problem%20worth%20solving">
-            <h3 class="tile__name">Is a process eating your team's week?</h3>
-            <div>
-              <p class="tile__desc">
-                Tell us about it. Our next product might start with your problem.
-              </p>
-              <p class="tile__desc"><span class="tile__link">Email Dante</span></p>
             </div>
           </a>
         </div>
@@ -172,10 +203,10 @@
         <div class="letter__body">
           <h2 class="letter__greeting" id="about-title">Meet the founder</h2>
           <p>
-           I'm Dante, and I started Vanderel in 2026 to solve common operational problems across a variety of industries. 
+           I'm Dante, and I started Vanderel to solve common operational problems across a variety of industries. 
            I founded the company out of a passion for problem-solving and helping others succeed. 
-           I hold a bachelor's degree in Ocean Engineering from the University of Rhode Island and have two years of 
-           software development experience.
+           I hold a bachelor's degree in Engineering from the University of Rhode Island and spent most of
+           my career in a software development role. 
           </p>
           <p>
             My goal is to build great software that helps businesses grow and improves their bottom line. 
@@ -192,12 +223,12 @@
           <h3 id="trust-title">How we handle your data</h3>
           <ul class="facts">
             <li><strong>Encrypted</strong>Your data is encrypted at rest with AES-256 and in transit over TLS.</li>
-            <li><strong>Backed up off-site</strong>Automated weekly backups are stored on Cloudflare, separate from the main database.</li>
-            <li><strong>Certified infrastructure</strong>We host on Supabase, which is SOC 2 Type 2 and ISO 27001 certified.</li>
+            <li><strong>Backed up off-site</strong>Automated weekly backups are stored in the cloud.</li>
+            <li><strong>Certified infrastructure</strong>We host on a secure database that is SOC 2 Type 2 and ISO 27001 certified.</li>
             <li><strong>Straight answers</strong>Need a vendor security questionnaire filled out? Send it over and we'll complete it.</li>
           </ul>
-          <a class="btn btn--solid letter__contact" href="mailto:dante.v.caouette@vanderel.com">
-            Email dante.v.caouette@vanderel.com
+          <a class="btn btn--solid letter__contact" href="mailto:contact@vanderelhq.com">
+            Email contact@vanderelhq.com
           </a>
         </aside>
       </div>
@@ -215,7 +246,7 @@
       </div>
       <ul class="footer__links">
         <li><a href="https://invoice-pigeon.com" target="_blank" rel="noopener noreferrer">Invoice Pigeon</a></li>
-        <li><a href="mailto:dante.v.caouette@vanderel.com">Contact</a></li>
+        <li><a href="mailto:contact@vanderelhq.com">Contact</a></li>
         <li><a href="https://invoice-pigeon.com/terms" target="_blank" rel="noopener noreferrer">Terms</a></li>
         <li><a href="https://invoice-pigeon.com/privacy" target="_blank" rel="noopener noreferrer">Privacy</a></li>
       </ul>
