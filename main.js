@@ -1,7 +1,7 @@
 /* Vanderel — page interactions
    1. Nav background after scrolling
    2. Hero: particles gather into the mark, one branch from each side (canvas)
-   3. How we work: the logo draws itself as you scroll, one branch per step
+   3. How we work: each step called out against its part of the logo
    4. The thread leaving the logo's tip lands on Invoice Pigeon
 */
 (() => {
@@ -271,80 +271,164 @@
   hero.addEventListener("pointercancel", clearPointer);
 
   /* ------------------------------------------------------------------ */
-  /* 3. How we work — the logo draws itself                              */
+  /* 3. How we work — the logo as an annotated drawing                   */
+  /*    Each step has a leader line to its part of the mark. Tapping     */
+  /*    (or hovering with a mouse) either one highlights the pair. The   */
+  /*    drawing plays once, the first time the section comes into view.  */
   /* ------------------------------------------------------------------ */
-  const branch = document.getElementById("approach");
-  const stage = branch.querySelector(".branch__stage");
-  const art = document.getElementById("art");
+  const how = document.getElementById("approach");
+  const figure = document.getElementById("how-figure");
+  const leaders = document.getElementById("leaders");
   const mark = document.getElementById("mark");
-  const steps = [...document.querySelectorAll("#steps .step")];
-  const meter = [...document.querySelectorAll("#meter li")];
-  const lineL = document.getElementById("line-left");
-  const lineR = document.getElementById("line-right");
-  const fillL = document.getElementById("fill-left");
-  const fillR = document.getElementById("fill-right");
-  const node = document.getElementById("node");
-  const halo = document.getElementById("halo-dot");
-  const stem = document.getElementById("stem");
+  const howSteps = [...figure.querySelectorAll(".step")];
+  const markParts = [...mark.querySelectorAll("[data-light]")];
   const TIP_X = 271 / 541; // merge point as a fraction of the mark's viewBox
+  const SVG_NS = "http://www.w3.org/2000/svg";
 
-  const lenL = lineL.getTotalLength();
-  const lenR = lineR.getTotalLength();
-  lineL.style.strokeDasharray = `${lenL}`;
-  lineR.style.strokeDasharray = `${lenR}`;
+  /* Where each leader lands on the mark, in logo units. 1 and 2 sit on the
+     outer edge of each branch; 3 is just beside the tip. */
+  const ANCHORS = { 1: [100, 170], 2: [467, 126], 3: [256, 453] };
 
-  let currentStep = -1;
+  const svgEl = (tag, attrs) => {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const k in attrs) el.setAttribute(k, attrs[k]);
+    return el;
+  };
 
-  function setStep(i) {
-    if (i === currentStep) return;
-    currentStep = i;
-    steps.forEach((el, n) => {
-      el.classList.toggle("is-active", n === i);
-      el.setAttribute("aria-hidden", String(n !== i));
-    });
-    meter.forEach((el, n) => {
-      el.classList.toggle("is-active", n === i);
-      el.classList.toggle("is-done", n < i);
-    });
-  }
+  function drawLeaders() {
+    leaders.replaceChildren();
+    // Single-column layouts hide the leaders and use the per-step glyphs
+    if (getComputedStyle(leaders).display === "none") return;
 
-  /* The tip of the V, relative to .branch__art */
-  function tipInArt() {
+    const box = how.getBoundingClientRect();
     const m = mark.getBoundingClientRect();
-    const a = art.getBoundingClientRect();
-    return { x: m.left - a.left + m.width * TIP_X, y: m.bottom - a.top, a };
+    const unit = m.width / 541;
+    const toPx = ([x, y]) => [m.left - box.left + x * unit, m.top - box.top + y * unit];
+    const tipX = m.left - box.left + m.width * TIP_X;
+    const tipY = m.top - box.top + 461 * unit;
+    leaders.setAttribute("viewBox", `0 0 ${box.width} ${box.height}`);
+
+    howSteps.forEach((step) => {
+      const part = step.dataset.part;
+      const num = step.querySelector(".step__num").getBoundingClientRect();
+      const fromLeft = part === "1" || part === "3"; // step sits left of the mark
+      const sx = fromLeft ? num.right - box.left + 14 : num.left - box.left - 14;
+      const sy = num.top - box.top + num.height / 2;
+      let ax, ay;
+      if (part === "4") {
+        [ax, ay] = [tipX, sy]; // straight across to the stem
+      } else {
+        [ax, ay] = toPx(ANCHORS[part]);
+      }
+      // A horizontal run, then a 45-degree drop onto the anchor
+      const dy = Math.abs(ay - sy);
+      const ex = fromLeft ? Math.max(sx, ax - dy) : Math.min(sx, ax + dy);
+      leaders.append(
+        svgEl("path", {
+          class: "leader",
+          "data-light": part,
+          pathLength: "1",
+          d: `M${sx},${sy} H${ex} L${ax},${ay}`,
+        }),
+        svgEl("circle", { class: "leader-dot", "data-light": part, cx: ax, cy: ay, r: 3.5 })
+      );
+    });
+
+    // Step 4: the one line that leaves the tip and runs on to the products
+    const stem = svgEl("path", {
+      class: "leader leader--stem",
+      "data-light": "4",
+      pathLength: "1",
+      d: `M${tipX},${tipY + 10 * unit} V${box.height}`,
+    });
+    leaders.insertBefore(stem, leaders.firstChild);
   }
 
-  function updateBranch() {
-    const rect = branch.getBoundingClientRect();
-    const travel = branch.offsetHeight - stage.offsetHeight;
-    const p = clamp(-rect.top / travel);
+  /* Highlighting. `selected` is what a tap (or click, or Enter on a step
+     number) has chosen and it stays until tapped again or tapped away.
+     A mouse hover previews another pair; leaving falls back to the
+     selection. Touch never triggers hover, so taps don't flicker. */
+  const numButtons = howSteps.map((s) => s.querySelector(".step__num"));
+  let selected = null;
+  let hovered = null;
 
-    setStep(Math.min(steps.length - 1, Math.floor(p * steps.length)));
+  function paint() {
+    const part = hovered || selected;
+    if (part) how.dataset.active = part;
+    else delete how.dataset.active;
+    numButtons.forEach((btn, i) => {
+      btn.setAttribute("aria-pressed", String(howSteps[i].dataset.part === selected));
+    });
+  }
 
-    // Step 1: your business (left branch draws, then fills)
-    lineL.style.strokeDashoffset = `${lenL * (1 - span(p, 0.02, 0.2))}`;
-    const fl = span(p, 0.17, 0.25);
+  const partOf = (el) => el.dataset.part || el.dataset.light;
 
-    // Step 2: our software (right branch)
-    lineR.style.strokeDashoffset = `${lenR * (1 - span(p, 0.27, 0.45))}`;
-    const fr = span(p, 0.42, 0.5);
+  [...howSteps, ...markParts].forEach((el) => {
+    const part = partOf(el);
+    el.addEventListener("pointerenter", (e) => {
+      if (e.pointerType !== "mouse") return;
+      hovered = part;
+      paint();
+    });
+    el.addEventListener("pointerleave", (e) => {
+      if (e.pointerType !== "mouse") return;
+      hovered = null;
+      paint();
+    });
+  });
 
-    fillL.style.opacity = `${fl * 0.94}`;
-    fillR.style.opacity = `${fr * 0.94}`;
+  // One listener for the whole section: tap a step or part to select it,
+  // tap it again (or anywhere else in the section) to clear.
+  how.addEventListener("click", (e) => {
+    // Don't treat selecting text in a step as a tap
+    const sel = window.getSelection();
+    if (sel && !sel.isCollapsed && how.contains(sel.anchorNode)) return;
+    const hit = e.target.closest(".step, [data-light]");
+    const part = hit && how.contains(hit) ? partOf(hit) : null;
+    selected = part && part !== selected ? part : null;
+    paint();
+  });
 
-    // Step 3: they meet at the tip
-    const meet = span(p, 0.52, 0.64);
-    node.style.opacity = `${meet}`;
-    halo.style.opacity = `${meet}`;
+  // Tapping outside the section clears the selection too
+  document.addEventListener("click", (e) => {
+    if (selected && !how.contains(e.target)) {
+      selected = null;
+      paint();
+    }
+  });
+  how.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && selected) {
+      selected = null;
+      paint();
+    }
+  });
 
-    // Step 4: one line moves forward, out of the stage
-    const tip = tipInArt();
-    const stageBottom = stage.getBoundingClientRect().bottom - tip.a.top;
-    stem.style.left = `${tip.x}px`;
-    stem.style.top = `${tip.y + 4}px`;
-    stem.style.height = `${Math.max(0, stageBottom - tip.y - 4)}px`;
-    stem.style.transform = `scaleY(${span(p, 0.76, 0.96)})`;
+  /* The one orchestrated moment: draw, fill, meet, then the callouts.
+     When it finishes the classes come off, leaving the plain finished
+     drawing so hovering responds without the reveal's delays. */
+  let revealed = false;
+  const REVEAL_MS = 3400;
+
+  const revealObserver = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting || revealed) return;
+    revealed = true;
+    revealObserver.disconnect();
+    requestAnimationFrame(() => {
+      how.classList.add("is-drawn");
+      setTimeout(() => how.classList.remove("is-armed", "is-drawn"), REVEAL_MS);
+    });
+  }, { rootMargin: "0px 0px -25% 0px" }); // starts once the figure is a quarter of the way up the screen; works however tall it is
+
+  function armReveal() {
+    if (revealed) return;
+    if (reduceMotion.matches) {
+      // Reduced motion: the finished drawing, no reveal
+      how.classList.remove("is-armed", "is-drawn");
+      revealObserver.disconnect();
+      return;
+    }
+    how.classList.add("is-armed");
+    revealObserver.observe(figure);
   }
 
   /* ------------------------------------------------------------------ */
@@ -381,10 +465,7 @@
 
   function refresh() {
     updateNav();
-    if (live) {
-      updateBranch();
-      updateThread();
-    }
+    if (live) updateThread();
   }
 
   function onScroll() {
@@ -398,23 +479,15 @@
 
   function setMode() {
     live = !reduceMotion.matches;
-    branch.classList.toggle("is-static", !live);
     thread.hidden = !live;
+    armReveal();
+    drawLeaders();
     if (live) {
-      currentStep = -1;
-      updateBranch();
       measureThread();
       updateThread();
       return;
     }
-    // Reduced motion: show the finished mark and every step at once
-    lineL.style.strokeDashoffset = lineR.style.strokeDashoffset = "0";
-    fillL.style.opacity = fillR.style.opacity = "0.94";
-    node.style.opacity = halo.style.opacity = "1";
-    steps.forEach((el) => {
-      el.classList.add("is-active");
-      el.removeAttribute("aria-hidden");
-    });
+    // Reduced motion: the thread is hidden, so the tile shows as landed
     pigeon.classList.add("is-landed");
   }
 
@@ -425,6 +498,7 @@
     // mark has formed, rebuild it in place rather than replaying the intro.
     if (W !== prevW || H !== prevH) buildDots(pausedAt > ASSEMBLE);
     if (!rafId) drawFrame(pausedAt);
+    drawLeaders();
     if (live) {
       measureThread();
       refresh();
