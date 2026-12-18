@@ -181,7 +181,7 @@ ul, ol { list-style: none; }
 .hero__title {
   font-family: var(--serif);
   font-weight: 400;
-  font-size: var(--t-display);
+  font-size: clamp(2.25rem, 5vw, 4.5rem);
   line-height: 1.02;
   letter-spacing: -0.025em;
   max-width: 12ch;
